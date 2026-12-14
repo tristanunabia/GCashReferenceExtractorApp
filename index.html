@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f5f7fb">
+    <title>GCash Receipt Reader</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer></script>
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="#" aria-label="GCash Receipt Reader home">
+          <span class="brand-mark" aria-hidden="true">G</span>
+          <span>Receipt Reader</span>
+        </a>
+        <span class="privacy-note"><span class="privacy-dot"></span> Private on this device</span>
+      </header>
+
+      <section class="intro">
+        <p class="eyebrow">GCASH SCREENSHOT EXTRACTOR</p>
+        <h1>Find the details.<br><span>Skip the retyping.</span></h1>
+        <p class="intro-copy">Choose one or more GCash receipt screenshots to read their reference numbers, dates, and times.</p>
+      </section>
+
+      <section class="workspace" aria-label="Receipt screenshot reader">
+        <div class="upload-panel">
+          <div class="section-heading">
+            <div>
+              <p class="step-label">STEP 1</p>
+              <h2>Add screenshots</h2>
+            </div>
+            <span class="image-icon" aria-hidden="true">↥</span>
+          </div>
+
+          <label class="drop-zone" id="drop-zone" for="image-input" tabindex="0">
+            <span class="upload-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none">
+                <path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </span>
+            <strong>Drop screenshots here</strong>
+            <span class="drop-hint">or <span class="browse-link">browse files</span></span>
+            <span class="file-hint">Select multiple · PNG, JPG, or WEBP</span>
+          </label>
+          <input id="image-input" type="file" accept="image/png,image/jpeg,image/webp,image/bmp" multiple>
+
+          <div class="preview-wrap" id="preview-wrap" hidden>
+            <div id="single-preview">
+              <img id="image-preview" alt="Selected GCash receipt screenshot">
+              <div class="preview-overlay">
+                <span id="file-name"></span>
+              </div>
+            </div>
+            <div class="batch-preview" id="batch-preview" hidden>
+              <strong id="batch-file-count"></strong>
+              <ul id="selected-file-list"></ul>
+            </div>
+          </div>
+          <button type="button" class="change-files-button" id="remove-image" hidden>Remove selection</button>
+
+          <button type="button" class="primary-button" id="read-button" disabled>
+            <span id="read-button-label">Read screenshot</span><span aria-hidden="true">→</span>
+          </button>
+          <p class="privacy-copy">Your image stays in this browser and is not uploaded.</p>
+        </div>
+
+        <div class="results-panel" aria-live="polite">
+          <div class="section-heading">
+            <div>
+              <p class="step-label">STEP 2</p>
+              <h2>Your details</h2>
+            </div>
+            <span class="result-icon" aria-hidden="true">⌁</span>
+          </div>
+
+          <div class="empty-state" id="empty-state">
+            <div class="receipt-art" aria-hidden="true">
+              <span></span><span></span><span></span><span></span>
+            </div>
+            <strong>Nothing to show yet</strong>
+            <p>Add a screenshot and we’ll look for the receipt details.</p>
+          </div>
+
+          <div class="progress-state" id="progress-state" hidden>
+            <div class="progress-topline">
+              <span id="progress-message">Preparing the reader…</span>
+              <span id="progress-percent">0%</span>
+            </div>
+            <div class="progress-track"><span id="progress-bar"></span></div>
+            <p>Reading text on your device. This can take a moment.</p>
+          </div>
+
+          <div class="error-state" id="error-state" role="alert" hidden></div>
+
+          <div class="fields" id="fields" hidden>
+            <label class="result-field">
+              <span>Reference number</span>
+              <span class="input-with-copy">
+                <input id="reference-result" type="text" placeholder="Not found — enter manually" autocomplete="off">
+                <button type="button" class="copy-button" data-copy="reference-result" aria-label="Copy reference number" title="Copy reference number">⧉</button>
+              </span>
+            </label>
+            <label class="result-field">
+              <span>Date</span>
+              <span class="input-with-copy">
+                <input id="date-result" type="text" placeholder="Not found — enter manually" autocomplete="off">
+                <button type="button" class="copy-button" data-copy="date-result" aria-label="Copy date" title="Copy date">⧉</button>
+              </span>
+            </label>
+            <label class="result-field">
+              <span>Time</span>
+              <span class="input-with-copy">
+                <input id="time-result" type="text" placeholder="Not found — enter manually" autocomplete="off">
+                <button type="button" class="copy-button" data-copy="time-result" aria-label="Copy time" title="Copy time">⧉</button>
+              </span>
+            </label>
+            <button type="button" class="secondary-button" id="copy-all-button">Copy all details</button>
+            <p class="copy-feedback" id="copy-feedback" role="status"></p>
+            <details class="ocr-details">
+              <summary>Review text found in screenshot</summary>
+              <pre id="ocr-text"></pre>
+            </details>
+          </div>
+
+          <div class="batch-results" id="batch-results" hidden>
+            <p class="batch-summary" id="batch-summary"></p>
+            <div class="table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Screenshot</th>
+                    <th scope="col">Reference number</th>
+                    <th scope="col">Date</th>
+                    <th scope="col">Time</th>
+                    <th scope="col">Status</th>
+                  </tr>
+                </thead>
+                <tbody id="batch-table-body"></tbody>
+              </table>
+            </div>
+            <button type="button" class="secondary-button" id="copy-batch-button">Copy table (tab-separated)</button>
+            <p class="copy-feedback" id="batch-copy-feedback" role="status"></p>
+          </div>
+
+          <p class="review-note" id="review-note" hidden>OCR can misread characters. Check the details against your screenshot.</p>
+        </div>
+      </section>
+
+      <footer>
+        <span>Made for quick, careful receipt lookups.</span>
+        <span>Always verify extracted details before using them.</span>
+      </footer>
+    </main>
+  </body>
+</html>
